@@ -1,5 +1,256 @@
-h1 {
-    font-size: 24px;
+/* =========================================
+   サイト全体の見た目
+   色や大きさは :root の「変数」でまとめて管理しています。
+   ここを変えると、サイト全体の色が一度に変わります。
+   ========================================= */
+
+:root {
+    --color-main: #007777;      /* メインの緑（以前の見出しの線の色） */
+    --color-main-dark: #005555;
+    --color-main-light: #e6f3f3;
+    --color-text: #222;
+    --color-sub: #666;
+    --color-line: #d8e4e4;
+    --color-bg: #fafcfc;
+    --radius: 12px;
+    --width: 960px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+a {
+    color: var(--color-main);
+}
+
+a:hover {
+    color: var(--color-main-dark);
+}
+
+/* 中身の横幅をそろえる箱 */
+.container {
+    max-width: var(--width);
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* ---------- 見出し ---------- */
+
+h1, h2, h3 {
+    line-height: 1.4;
+}
+
+h2 {
+    font-size: 22px;
+    margin: 0 0 20px;
     padding-bottom: 8px;
-    border-bottom: 1px solid #007777;
+    border-bottom: 2px solid var(--color-main);
+}
+
+h3 {
+    font-size: 18px;
+    margin: 0 0 8px;
+}
+
+/* ---------- 上部の帯（ヘッダー） ---------- */
+
+.site-header {
+    background: #fff;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+}
+
+.site-name {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--color-main);
+    text-decoration: none;
+}
+
+.site-nav {
+    display: flex;
+    gap: 4px;
+}
+
+.site-nav a {
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.site-nav a:hover {
+    background: var(--color-main-light);
+    color: var(--color-main-dark);
+}
+
+/* ---------- 自己紹介（ヒーロー） ---------- */
+
+.hero {
+    padding: 64px 0 48px;
+}
+
+.hero-label {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--color-main);
+    letter-spacing: 0.05em;
+}
+
+.hero h1 {
+    font-size: 36px;
+    margin: 0 0 20px;
+}
+
+.hero p {
+    max-width: 680px;
+    margin: 0;
+}
+
+/* ---------- 区切りのブロック ---------- */
+
+.section {
+    margin-bottom: 56px;
+}
+
+/* ---------- カード（作品・講座・ブログの入り口） ---------- */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.card {
+    display: block;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.card:hover {
+    color: var(--color-text);
+    border-color: var(--color-main);
+    transform: translateY(-2px);
+}
+
+.card h3 {
+    color: var(--color-main-dark);
+}
+
+.card p {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.card-more {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--color-main);
+}
+
+/* ---------- 新着リスト ---------- */
+
+.news {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.news li {
+    display: flex;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.news time {
+    flex-shrink: 0;
+    color: var(--color-sub);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 準備中ページ ---------- */
+
+.page-title {
+    padding: 48px 0 8px;
+}
+
+.page-title h1 {
+    font-size: 30px;
+    margin: 0;
+}
+
+.notice {
+    padding: 24px;
+    background: var(--color-main-light);
+    border-radius: var(--radius);
+    margin-bottom: 56px;
+}
+
+.notice p {
+    margin: 0;
+}
+
+/* ---------- いちばん下（フッター） ---------- */
+
+.site-footer {
+    padding: 24px 0;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-sub);
+    background: #fff;
+}
+
+/* ---------- スマホ幅（720px 以下）のとき ---------- */
+
+@media (max-width: 720px) {
+    .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding-top: 12px;
+        padding-bottom: 8px;
+    }
+
+    .site-nav {
+        margin-left: -12px;
+    }
+
+    .hero {
+        padding: 40px 0 32px;
+    }
+
+    .hero h1 {
+        font-size: 26px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .news li {
+        flex-direction: column;
+        gap: 2px;
+    }
 }
