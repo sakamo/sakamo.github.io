@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BT大会 発表順きめアプリ</title>
+<style>
+  :root { --navy:#12385a; --teal:#1f8a8a; --accent:#f08a3c; --bg:#f3f8f8; --line:#dbe6e8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN",Meiryo,sans-serif; background:var(--bg); color:#24323f; }
+  header { background:linear-gradient(135deg,#0b2540,var(--navy) 60%,var(--teal)); color:#fff; text-align:center; padding:28px 16px; }
+  header h1 { margin:0; font-size:clamp(1.5rem,5vw,2.4rem); letter-spacing:.05em; }
+  header p { margin:6px 0 0; opacity:.85; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px 60px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:0 8px 28px rgba(18,56,90,.08); margin-bottom:22px; }
+  label { font-weight:700; color:var(--navy); display:block; margin-bottom:8px; }
+  .hint { font-size:.88rem; color:#5d6b78; margin:0 0 10px; }
+  textarea { width:100%; min-height:200px; font:inherit; font-size:1.05rem; line-height:1.7; padding:12px; border:2px solid var(--line); border-radius:12px; resize:vertical; }
+  textarea:focus { outline:none; border-color:var(--teal); }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-top:12px; }
+  .count { font-weight:700; color:var(--teal); }
+  .warn { color:#c0392b; font-size:.88rem; min-height:1.3em; margin-top:6px; }
+  button { font:inherit; font-weight:700; border:2px solid transparent; border-radius:999px; padding:.7em 1.6em; cursor:pointer; transition:transform .15s, background .15s; }
+  button:hover:not(:disabled) { transform:translateY(-2px); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-main { background:var(--accent); color:#fff; font-size:1.3rem; padding:.8em 2.4em; box-shadow:0 6px 16px rgba(240,138,60,.35); }
+  .btn-sub { background:#fff; color:var(--navy); border-color:var(--navy); }
+  .center { text-align:center; }
+  #result { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  #result li { display:flex; align-items:center; gap:16px; background:#fff; border:1px solid var(--line); border-left:8px solid var(--teal); border-radius:14px; padding:12px 18px; font-size:clamp(1.2rem,3.6vw,2rem); font-weight:700; color:var(--navy); animation:pop .4s ease both; }
+  #result li .no { flex:none; min-width:2.6em; text-align:center; background:var(--navy); color:#fff; border-radius:10px; padding:.1em .5em; font-size:.8em; }
+  #result li:first-child { border-left-color:var(--accent); }
+  #result li.spin { color:#9ab; border-left-color:var(--line); }
+  @keyframes pop { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:none; } }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; }
+  .toast { text-align:center; color:var(--teal); font-weight:700; min-height:1.5em; margin-top:8px; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎲 BT大会 発表順きめアプリ</h1>
+  <p>名前を入れて、ボタンを押すだけ！</p>
+</header>
+
+<main>
+  <section class="card" id="inputCard">
+    <label for="names">参加者のニックネーム／お名前</label>
+    <p class="hint">改行、またはスペース（半角・全角）で区切って入力してください。横並びでも縦並びでも、コピー＆ペーストでもOKです。<br>※ 姓と名の間にスペースを入れると別々の人として数えます（「山田太郎」のようにつなげて入力してください）。</p>
+    <textarea id="names" placeholder="例）&#10;たろう はなこ ケンちゃん&#10;みさき　ゆうた"></textarea>
+    <div class="warn" id="warn" role="status"></div>
+    <div class="row">
+      <span class="count">参加者：<span id="count">0</span> 名</span>
+      <button class="btn-sub" id="clear" type="button">入力をクリア</button>
+    </div>
+  </section>
+
+  <div class="center">
+    <button class="btn-main" id="shuffle" type="button" disabled>🔀 順番をシャッフル！</button>
+    <p><label style="display:inline;font-weight:500;cursor:pointer"><input type="checkbox" id="sound" checked> 🔊 効果音（ドラムロール）を鳴らす</label></p>
+  </div>
+
+  <section class="card" id="resultCard" style="margin-top:22px" hidden>
+    <h2 style="margin:0 0 14px;color:var(--navy)">発表順</h2>
+    <ol id="result" aria-live="polite"></ol>
+    <div class="tools">
+      <button class="btn-sub" id="again" type="button">もう一度シャッフル</button>
+      <button class="btn-sub" id="copy" type="button">結果をコピー</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ta = $("names"), btn = $("shuffle"), warn = $("warn"), cnt = $("count");
+  var resCard = $("resultCard"), list = $("result"), toast = $("toast");
+  var KEY = "bt-order-names", busy = false, lastOrder = [];
+
+  // 入力を1行1名として解析（空行除去・前後空白除去・重複除去）
+  function parse() {
+    var seen = {}, names = [], dup = [];
+    // 改行・半角/全角スペース・タブ・カンマ・読点のいずれでも区切る
+    ta.value.split(/[\r\n\t 　,，、]+/).forEach(function (l) {
+      var n = l.trim();
+      if (!n) return;
+      if (seen[n]) { dup.push(n); return; }
+      seen[n] = true; names.push(n);
+    });
+    return { names: names, dup: dup };
+  }
+
+  function refresh() {
+    var p = parse();
+    cnt.textContent = p.names.length;
+    warn.textContent = p.dup.length ? "同じ名前は1名にまとめました：" + p.dup.join("、") : "";
+    btn.disabled = busy || p.names.length < 2;
+    try { localStorage.setItem(KEY, ta.value); } catch (e) {}
+    return p.names;
+  }
+
+  // 暗号学的乱数によるFisher-Yatesシャッフル
+  function rand(n) {
+    var a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n, x;
+    do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+    return x % n;
+  }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = rand(i + 1), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------- 効果音（Web Audio API：音声ファイル不要） ---------- */
+  var ac = null, noiseBuf = null, rollTimer = null, soundOn = $("sound").checked;
+  function audio() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  function noise(freq, q, type, vol, dur) {
+    var t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(ac.destination);
+    s.start(t, Math.random()); s.stop(t + dur);
+  }
+  function tone(freq, vol, dur, type, delay) {
+    var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function startRoll() {
+    if (!soundOn || !audio()) return;
+    var n = 0;
+    rollTimer = setInterval(function () {
+      var v = Math.min(0.5, 0.15 + n * 0.006) * (0.7 + Math.random() * 0.5);
+      noise(1800, 0.8, "bandpass", v, 0.09);
+      if (n % 3 === 0) tone(180, v * 0.5, 0.08, "triangle");
+      n++;
+    }, 55);
+  }
+  function stopRoll() { clearInterval(rollTimer); rollTimer = null; }
+  function hit() {            // 1人確定するたびの「ドン！」
+    if (!soundOn || !ac) return;
+    tone(120, 0.9, 0.25, "sine"); noise(900, 0.7, "bandpass", 0.6, 0.15);
+  }
+  function fanfare() {        // 全員確定：シンバル＋ファンファーレ
+    if (!soundOn || !ac) return;
+    noise(6000, 0.5, "highpass", 0.5, 1.4);
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, 0.25, 0.5, "triangle", i * 0.12); });
+    tone(1046.5, 0.3, 1.0, "triangle", 0.5);
+  }
+  $("sound").addEventListener("change", function () {
+    soundOn = this.checked;
+    if (!soundOn) stopRoll();
+    else if (audio()) tone(880, 0.2, 0.2, "triangle");   // 試し鳴らし
+  });
+
+  function row(no, text, cls) {
+    var li = document.createElement("li");
+    if (cls) li.className = cls;
+    var s = document.createElement("span"); s.className = "no"; s.textContent = no + "番目";
+    var t = document.createElement("span"); t.textContent = text;
+    li.appendChild(s); li.appendChild(t);
+    return li;
+  }
+
+  function run() {
+    var names = refresh();
+    if (busy || names.length < 2) return;
+    busy = true; btn.disabled = true; $("again").disabled = true;
+    toast.textContent = "";
+    var final = shuffle(names);
+    lastOrder = final;
+    resCard.hidden = false;
+    list.innerHTML = "";
+    final.forEach(function (_, i) { list.appendChild(row(i + 1, "？？？", "spin")); });
+    resCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // ルーレット風に名前を高速表示 → 1番目から順に確定
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var step = 0, items = list.children;
+    startRoll();
+    var tick = setInterval(function () {
+      for (var i = step; i < items.length; i++) {
+        items[i].lastChild.textContent = names[rand(names.length)];
+      }
+    }, 70);
+    function reveal() {
+      if (step >= final.length) { clearInterval(tick); stopRoll(); fanfare(); done(); return; }
+      hit();
+      var li = items[step];
+      li.className = ""; li.lastChild.textContent = final[step];
+      li.style.animation = "none"; void li.offsetWidth; li.style.animation = "";
+      step++;
+      setTimeout(reveal, reduce ? 0 : 600);
+    }
+    setTimeout(reveal, reduce ? 0 : 1200);
+  }
+
+  function done() {
+    busy = false; $("again").disabled = false; refresh();
+  }
+
+  btn.addEventListener("click", run);
+  $("again").addEventListener("click", run);
+  ta.addEventListener("input", refresh);
+  $("clear").addEventListener("click", function () {
+    if (ta.value && !confirm("入力した名前をすべて消しますか？")) return;
+    ta.value = ""; resCard.hidden = true; refresh(); ta.focus();
+  });
+  $("copy").addEventListener("click", function () {
+    var text = lastOrder.map(function (n, i) { return (i + 1) + ". " + n; }).join("\n");
+    function ok() { toast.textContent = "コピーしました！"; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, function () { toast.textContent = "コピーできませんでした"; });
+    else { ta.select(); toast.textContent = "お使いのブラウザではコピーできません"; }
+  });
+
+  try { ta.value = localStorage.getItem(KEY) || ""; } catch (e) {}
+  refresh();
+})();
+</script>
+</body>
+</html>
